@@ -23,7 +23,7 @@ class DistilleryStack(Stack):
                 provider.open_id_connect_provider_arn,
             ).with_conditions({
                 'StringLike': {
-                    'token.actions.githubusercontent.com:sub': 'repo:jblukach@84751182/distillery@416547510:*',
+                    'token.actions.githubusercontent.com:sub': 'repo:johnlukach@371050659/distillery@416547510:*',
                 },
             }),
         )

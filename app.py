@@ -32,6 +32,6 @@ for stack in search_stacks:
     build.add_stack_dependency(stack)
 
 cdk.Tags.of(app).add('Alias', 'distillery')
-cdk.Tags.of(app).add('GitHub', 'https://github.com/jblukach/distillery')
+cdk.Tags.of(app).add('GitHub', 'https://github.com/johnlukach/distillery')
 cdk.Tags.of(app).add('Org', 'lukach.io')
 app.synth()
