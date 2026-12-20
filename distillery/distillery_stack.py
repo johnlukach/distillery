@@ -1,6 +1,8 @@
 from aws_cdk import (
     CfnOutput,
+    CfnParameter,
     Stack,
+    aws_codebuild as codebuild,
     aws_iam as iam,
 )
 from constructs import Construct
@@ -11,6 +13,47 @@ class DistilleryStack(Stack):
         super().__init__(scope, construct_id, **kwargs)
 
         account = Stack.of(self).account
+        connection = CfnParameter(
+            self, 'GitHubConnectionArn',
+            type='String',
+            description='ARN of the existing GitHub CodeConnections connection',
+        )
+        runner_role = iam.Role(
+            self, 'GitHubRunnerRole',
+            assumed_by=iam.ServicePrincipal('codebuild.amazonaws.com'),
+            inline_policies={
+                'Connection': iam.PolicyDocument(statements=[iam.PolicyStatement(
+                    actions=[
+                        'codeconnections:GetConnection',
+                        'codeconnections:GetConnectionToken',
+                        'codeconnections:UseConnection',
+                    ],
+                    resources=[connection.value_as_string],
+                )]),
+            },
+        )
+        runner = codebuild.Project(
+            self, 'GitHubRunner',
+            project_name='distillery',
+            role=runner_role,
+            source=codebuild.Source.git_hub(
+                owner='johnlukach',
+                repo='distillery',
+                webhook=True,
+                report_build_status=False,
+                webhook_filters=[
+                    codebuild.FilterGroup.in_event_of(codebuild.EventAction.WORKFLOW_JOB_QUEUED),
+                ],
+            ),
+            environment=codebuild.BuildEnvironment(
+                build_image=codebuild.LinuxBuildImage.STANDARD_7_0,
+            ),
+        )
+        runner.node.default_child.add_property_override('Source.Auth', {
+            'Type': 'CODECONNECTIONS',
+            'Resource': connection.value_as_string,
+        })
+
         provider = iam.OpenIdConnectProvider(
             self, 'github-provider',
             url='https://token.actions.githubusercontent.com',
